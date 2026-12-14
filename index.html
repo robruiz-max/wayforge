@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wayforge Field App</title>
+<meta name="theme-color" content="#7a2e12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wayforge">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#17120e);--card:light-dark(#fffaf2,#221b15);--ink:light-dark(#241a12,#f1e6d6);--mute:light-dark(#6e5a48,#b9a58e);--line:light-dark(#e3d4bf,#3a2e24);--ochre:light-dark(#b8461a,#e2753f);--earth:#7a2e12;--sos:#c8102e;--ok:light-dark(#2f6b3a,#7cc48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:34px}h3{font-size:22px;margin-top:1.2em}
+a{color:var(--ochre)}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+input,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:.4em 0 1em}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.alert{background:var(--sos);color:#fff;border-radius:12px;padding:12px 14px;font-weight:600}
+.note{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+html.big body{font-size:19px}html.big table{font-size:17px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.sos{position:sticky;top:0;z-index:1000;background:var(--sos);color:#fff;padding-top:env(safe-area-inset-top)}
+.sos .wrap{display:flex;gap:8px;align-items:center;padding-block:8px;overflow-x:auto}
+.sos a{flex:none;color:#fff;text-decoration:none;font-weight:700;background:rgba(0,0,0,.22);border-radius:999px;padding:8px 14px;min-height:40px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sos a.big{background:#fff;color:var(--sos);font-size:18px}
+.sos span{flex:none;font-size:13px;opacity:.9}
+</style>
+<div class="sos" role="region" aria-label="Emergency numbers">
+  <div class="wrap">
+    <a class="big" href="tel:000">Call 000</a>
+    <a href="tel:112">112 mobile</a>
+    <a href="tel:131126">Poisons 13 11 26</a>
+    <span>UHF emergency: ch 5 (35 duplex)</span>
+  </div>
+</div>
+
+<style>
+.view{padding:18px 0 24px}
+.hero{background:#fbf8f1;color:#241a12;overflow:hidden;border-bottom:6px solid var(--earth)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center;padding-block:18px}
+.hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hero p{margin:0;font-size:17px}
+.hero img{width:100%;max-width:420px;height:auto;display:block;margin-inline:auto}
+@media(max-width:600px){.hero .wrap{grid-template-columns:1fr}.hero img{max-width:300px}}
+.due{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:6px}
+.due b{font-family:"Barlow Condensed";font-size:40px;line-height:1}
+.due.late{border-color:var(--sos)}.due.late b{color:var(--sos)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tiles button{text-align:left;padding:14px;min-height:76px;display:grid;gap:2px}
+.tiles button small{font-weight:400;color:var(--mute);font-size:14px}
+.prog{height:12px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ochre);width:0}
+</style>
+<main>
+<section class="view" id="v-home" data-view="home">
+  <div class="hero">
+    <div class="wrap">
+      <img src="logo.webp" width="616" height="640" alt="Wayforge logo: Australia at sunset with kangaroos, birds, a compass and a 4WD. Road, Track, Beyond.">
+      <div>
+        <h1>Wayforge Field App</h1>
+        <p>Offline field reference for remote Australian travel: checklist, maps, position log, first aid, water, fire, wildlife, UHF and knots.</p>
+        <p style="margin-top:10px"><b>A field aid, not a rescue service.</b> In a life-threatening emergency call 000 first.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="due" id="due"><span class="note">Due back</span><b id="dueTxt">No trip set</b><span class="note" id="dueSub">Add your leave and due-back times in Trip notes.</span></div>
+    <p style="margin:0 0 6px"><b>Pre-trip checklist</b> <span class="note" id="progTxt"></span></p>
+    <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+    <h3>Field guide</h3>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</section>
+
+<style>
+.grp{margin:16px 0 4px;font-weight:700;font-family:"Barlow Condensed";font-size:20px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:6px 0;cursor:pointer}
+.chk input{width:26px;height:26px;min-height:0;flex:none;margin:0;accent-color:var(--ochre)}
+.chk.crit{border-color:var(--ochre)}
+.chk em{font-style:normal;color:var(--ochre);font-weight:700;font-size:13px;display:block}
+.chk:has(input:checked) span{text-decoration:line-through;opacity:.55}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+</style>
+<section class="view" id="v-checklist" data-view="checklist" hidden>
+  <div class="wrap">
+    <h2>Before you go</h2>
+    <p>Tick every item before leaving reception. <b style="color:var(--ochre)">Critical</b> items are the ones that save lives.</p>
+    <div class="prog" aria-hidden="true"><i id="progBar2"></i></div>
+    <p class="note" id="progTxt2"></p>
+    <div id="checks"></div>
+    <div class="row"><button id="resetChk">Untick all for next trip</button></div>
+  </div>
+</section>
+
+<style>
+.search{position:sticky;top:56px;z-index:5;background:var(--bg);padding:8px 0}
+.topic{border-top:4px solid var(--ochre);padding-top:14px;margin-top:26px}
+.topic ol,.topic ul{padding-left:1.3em}.topic li{margin:.25em 0}
+.lab{font-weight:700;margin:1em 0 .2em}
+.dont li::marker{color:var(--sos);content:"✕  "}
+.empty{color:var(--mute);padding:20px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.tabs a{flex:none;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600}
+</style>
+<section class="view" id="v-guide" data-view="guide" hidden>
+  <div class="wrap">
+    <h2>Field guide</h2>
+    <div class="search"><input id="q" type="search" placeholder="Search: snake, redback, boil, bowline, channel 40…" aria-label="Search the field guide">
+      <div class="tabs" id="jump"></div></div>
+    <p class="empty" id="noHit" hidden>Nothing matches. Try a simpler word.</p>
+
+    <article class="topic" id="t-nav" data-t="Lost and navigation">
+      <h2>Lost, overdue and navigation</h2>
+      <p>If you are unsure where you are, stop. Do not turn a small error into a large search area.</p>
+      <p class="lab">Do first: S.T.O.P.: stop, think, observe, plan.</p>
+      <p class="lab">Steps</p>
+      <ol><li>Stop in a safe place and mark your last confirmed position.</li><li>Record coordinates, time, last confirmed point and intended route (use the Log tab).</li><li>Orient the map with the compass and match the shape of the land around you.</li><li>Pick two or more independent landmarks: ridge notch, peak, creek junction, tower, road bend or track marker.</li><li>Compare bearing, distance, elevation and the order you expect to see them.</li><li>If the evidence does not agree, stay put, or go back only along a route you have confirmed.</li><li>Stay with a safe vehicle or camp when others know your route. A vehicle is far easier to find than a person.</li><li>Use the PLB for grave and imminent danger. Save phone and radio battery.</li></ol>
+      <p class="lab">Do not</p>
+      <ul class="dont"><li>Identify a place from appearance alone.</li><li>Follow an unknown track because it points roughly the right way.</li><li>Assume creeks, fences, towers or signs are still where the map shows them.</li><li>Climb, cross floodwater or enter unstable ground just to get a view.</li></ul>
+      <p class="lab">Prevention</p>
+      <ul><li>Carry a paper map and compass as a backup that needs no battery.</li><li>Build named checkpoints into the trip plan.</li><li>Photograph key junctions and note bearings while you still know where you are.</li><li>Write down coordinates and time each time a landmark confirms your route.</li></ul>
+    </article>
+
+    <article class="topic" id="t-water" data-t="Water">
+      <h2>Water</h2>
+      <p>In Australian heat, cut exertion and sun exposure before water runs out. Ration effort, not normal drinking.</p>
+      <p class="alert">Emergency signs: confusion, collapse, very hot skin or being unable to drink. Call 000.</p>
+      <p class="lab">Do first</p>
+      <table class="stack"><thead><tr><th>Action</th><th>Why</th></tr></thead><tbody>
+        <tr><td>Stop and find shade</td><td>Cuts sweat loss and heat load</td></tr>
+        <tr><td>Use known water first</td><td>Sealed or treated supplies carry the lowest risk</td></tr>
+        <tr><td>Filter cloudy water</td><td>Helps later treatment work; filtering alone does not make it safe</td></tr>
+        <tr><td>Rolling boil for 1 minute</td><td>Kills germs; cool it covered</td></tr></tbody></table>
+      <p class="lab">Steps</p>
+      <ol><li>Work out people, heat, water left and distance to known water.</li><li>Move activity to the cooler hours and set up shade.</li><li>Collect from the cleanest source, away from dead animals, algae and chemicals.</li><li>Pre-filter cloudy water through clean cloth, then treat it.</li><li>Keep raw and treated water in separate containers.</li></ol>
+      <p class="lab">Do not</p>
+      <ul class="dont"><li>Drink seawater, urine or coolant.</li><li>Assume a clear creek is safe.</li><li>Rely on boiling for water with fuel, chemicals or salt in it. Boiling does not remove them.</li><li>Hold back the last water from someone who needs it.</li></ul>
+      <p class="lab">Prevention</p>
+      <ul><li>Calculate route water with a generous reserve.</li><li>Carry two treatment methods and separate containers.</li><li>Mark known tanks, bores and seasonal sources before you leave.</li></ul>
+    </article>
+
+    <article class="topic" id="t-fire" data-t="Fire and bushfire">
+      <h2>Fire and bushfire</h2>
+      <p>The safest bushfire decision is made before smoke or flame blocks the road. Leave early, and never drive toward smoke to look. If life is at risk, call 000.</p>
+      <p class="lab">Do first</p>
+      <table class="stack"><thead><tr><th>Action</th><th>Why</th></tr></thead><tbody>
+        <tr><td>Turn back early</td><td>Roads close and smoke kills visibility fast</td></tr>
+        <tr><td>Call 000</td><td>Give your location, the fire's direction and who is at risk</td></tr>
+        <tr><td>Get to cleared ground</td><td>Away from scrub, trees and tall grass</td></tr>
+        <tr><td>Shield from radiant heat</td><td>Stay low, cover skin, use woollen blankets</td></tr></tbody></table>
+      <p class="lab">If trapped in the vehicle (last resort)</p>
+      <ol><li>Park off the road in a cleared area, facing the fire.</li><li>Close windows and vents.</li><li>Turn off the engine. Leave headlights and hazard lights on.</li><li>Get below window level and cover yourself with woollen blankets.</li><li>Stay down until the fire front has passed. Surfaces stay extremely hot.</li></ol>
+      <p class="lab">Do not</p>
+      <ul class="dont"><li>Shelter on hilltops or in dense scrub.</li><li>Leave the vehicle during the fire front unless the vehicle itself becomes unsafe.</li><li>Use synthetic blankets against radiant heat.</li><li>Light an open fire on a Total Fire Ban day.</li><li>Rely on mobile data as your only warning source.</li></ul>
+      <p class="lab">Prevention</p>
+      <ul><li>Check Fire Danger Rating, bans and closures before you go and during the day.</li><li>Carry water, woollen blankets, protective clothing and an extinguisher.</li><li>Know more than one way out.</li></ul>
+    </article>
+
+    <article class="topic" id="t-animals" data-t="Dangerous animals">
+      <h2>Dangerous animals</h2>
+      <p class="alert">Treat every suspected snake bite as life-threatening. Call 000, keep the patient completely still, and carry them rather than letting them walk. Naming the species matters far less than first aid.</p>
+      <p class="lab">Which first aid? Check this first</p>
+      <table class="stack"><thead><tr><th>Bite or sting</th><th>First aid</th></tr></thead><tbody>
+        <tr><td>Any snake</td><td>Pressure immobilisation bandage and splint, keep still, call 000</td></tr>
+        <tr><td>Funnel-web or mouse spider</td><td>Pressure immobilisation bandage and splint, keep still, call 000</td></tr>
+        <tr><td>Blue-ringed octopus</td><td>Pressure immobilisation, call 000, rescue breathing or CPR if needed</td></tr>
+        <tr><td>Redback spider</td><td><b>No pressure bandage.</b> Wash, cold pack, urgent medical advice; 000 if severe</td></tr>
+        <tr><td>Box jellyfish</td><td>Vinegar for at least 30 seconds, remove tentacles carefully, call 000, CPR if needed</td></tr>
+        <tr><td>Stonefish</td><td>Hot (not scalding) water on the area, call 000 or get urgent help</td></tr></tbody></table>
+      <p class="lab">Pressure immobilisation (limb bite)</p>
+      <ol><li>Call 000. Try 112 from a mobile if 000 will not connect.</li><li>Lay the patient down and keep them calm and still.</li><li>Apply a firm elastic bandage over the bite, then bandage the whole limb from fingers or toes upward.</li><li>Splint the limb so it cannot bend.</li><li>Write the time on the bandage. Stay with the patient and watch breathing.</li><li>Start CPR if they become unresponsive and stop breathing normally.</li></ol>
+      <p class="lab">Do not</p>
+      <ul class="dont"><li>Wash, cut or suck a snake bite (venom on the skin helps hospital testing).</li><li>Use a tourniquet.</li><li>Let the patient walk.</li><li>Catch or kill the animal to identify it.</li><li>Trust colour or an app photo to say an animal is harmless.</li></ul>
+      <p class="lab">Species reference</p>
+      <table class="stack"><thead><tr><th>Species</th><th>Where</th><th>Look for</th><th>Danger</th></tr></thead><tbody>
+        <tr><td>Eastern brown snake</td><td>Eastern and central Australia; grassland, farms, outer suburbs</td><td>Slender, tan to dark brown; no reliable marking</td><td>Extreme</td></tr>
+        <tr><td>Coastal taipan</td><td>Northern and north-eastern Australia; coastal woodland, cane fields</td><td>Long, plain brown or olive, paler face; rapid repeated strikes</td><td>Extreme</td></tr>
+        <tr><td>Tiger snake</td><td>Southern mainland and Tasmania; wetlands, creeks</td><td>Heavy body, bands may be faint or absent; flattens neck</td><td>Extreme</td></tr>
+        <tr><td>Common death adder</td><td>Eastern and southern Australia; leaf litter, scrub</td><td>Short, thick, triangular head, worm-like tail lure; stays still</td><td>Extreme</td></tr>
+        <tr><td>Red-bellied black snake</td><td>Eastern Australia; creeks, swamps, dams</td><td>Glossy black, red or pink lower sides</td><td>High</td></tr>
+        <tr><td>Sydney funnel-web spider</td><td>Sydney basin; moist burrows, shoes, pool areas</td><td>Glossy black, large fangs; rears up when threatened</td><td>Extreme</td></tr>
+        <tr><td>Mouse spider</td><td>Mainland Australia; burrows, wanders after rain</td><td>Stocky, dark, big jaws; some males red-headed</td><td>High</td></tr>
+        <tr><td>Redback spider</td><td>All of Australia; sheds, outdoor furniture, machinery</td><td>Small glossy black female, red stripe; messy web</td><td>High</td></tr>
+        <tr><td>Blue-ringed octopus</td><td>Southern and eastern rock pools and reefs</td><td>Hand-sized; blue rings flash when alarmed; bite may be painless</td><td>Extreme</td></tr>
+        <tr><td>Box jellyfish</td><td>Tropical northern waters, stinger season</td><td>Clear box-shaped bell, tentacles from four corners; hard to see</td><td>Extreme</td></tr>
+        <tr><td>Estuarine stonefish</td><td>Northern coasts; mud, sand, reefs</td><td>Looks like a warty rock; venomous back spines</td><td>High</td></tr>
+        <tr><td>Saltwater crocodile</td><td>Tropical north; rivers, estuaries, beaches</td><td>Often only eyes and nostrils showing; can be far inland</td><td>Extreme</td></tr>
+        <tr><td>Southern cassowary</td><td>North Queensland Wet Tropics</td><td>Large black bird, blue neck, tall casque; kicks</td><td>High</td></tr></tbody></table>
+      <p class="lab">Keep safe</p>
+      <ul><li>Wear boots, long trousers and gloves. Use a torch after dark.</li><li>Never reach into holes, logs, rock gaps, shoes or gloves without checking.</li><li>Crocodile country: stay at least 5 m from the water's edge, camp well above the high-water mark, never clean fish at the edge.</li><li>Cassowary: never feed one. Face it, back away slowly, put something solid between you.</li></ul>
+    </article>
+
+    <article class="topic" id="t-plants" data-t="Plants and fungi">
+      <h2>Poisonous plants and fungi</h2>
+      <p>Never taste an unknown plant, berry, seed, sap or mushroom. For suspected poisoning call 13 11 26; for collapse, breathing trouble or seizures call 000.</p>
+      <p class="lab">Steps</p>
+      <ol><li>Make the area safe and stop further contact.</li><li>Do not make the person vomit, and give no food, drink or medicine unless told to.</li><li>Call 13 11 26 with the plant, amount, how it got in (swallowed, skin, eyes, smoke) and the time.</li><li>Rinse skin or eyes as the poisons specialist directs.</li><li>Watch breathing and responsiveness until help is arranged.</li></ol>
+      <p class="lab">Do not</p>
+      <ul class="dont"><li>Use folk tests or watch what animals eat.</li><li>Burn unknown plants. The smoke can poison.</li><li>Rub stinging hairs into the skin.</li><li>Wait for symptoms after a possible death cap meal.</li></ul>
+      <p class="lab">Plants to know</p>
+      <table class="stack"><thead><tr><th>Plant</th><th>Where</th><th>Look for</th><th>First aid</th></tr></thead><tbody>
+        <tr><td>Gympie-gympie</td><td>North-east Queensland rainforest, track edges</td><td>Large heart-shaped toothed leaves with fine stinging hairs; even dry leaves sting</td><td>Do not rub; remove hairs with wax strips or tape if advised; medical help for severe pain or breathing trouble</td></tr>
+        <tr><td>Death cap mushroom</td><td>ACT, Victoria, Tasmania and the south, near oak trees</td><td>Pale green to yellow-brown cap, white gills, ring on stem, cup at base</td><td>Call 000 or 13 11 26 immediately; cooking does not make it safe</td></tr></tbody></table>
+    </article>
+
+    <article class="topic" id="t-food" data-t="Food and bush grub">
+      <h2>Food and bush grub</h2>
+      <p>Food comes after water, shelter, signalling and first aid. Carried rations are far safer than foraging.</p>
+      <table class="stack"><thead><tr><th>Food</th><th>Rule</th><th>Detail</th></tr></thead><tbody>
+        <tr><td>Carried rations</td><td>Eat these first</td><td>Protect from heat, moisture and animals; keep an emergency reserve</td></tr>
+        <tr><td>Fish and shellfish</td><td>Local rules apply</td><td>Use legal methods and size limits; avoid dead or distressed fish; shellfish toxins survive cooking</td></tr>
+        <tr><td>Insects and grubs</td><td>Expert knowledge only</td><td>Skip bright, hairy, foul-smelling or unknown insects; respect Country and get permission</td></tr>
+        <tr><td>Native plants</td><td>Never from one feature</td><td>Many have toxic look-alikes or need special preparation</td></tr>
+        <tr><td>Wild mushrooms</td><td>Do not eat</td><td>No simple test works; cooking does not make them safe</td></tr></tbody></table>
+      <p class="lab">Food hygiene</p>
+      <ul><li>Cook animal foods thoroughly.</li><li>Keep hands and tools clean, and raw food away from cooked food.</li><li>Throw out swollen, leaking or contaminated food, or food kept at an uncertain temperature.</li><li>If someone falls ill after eating, keep the packaging and call 13 11 26 for advice.</li></ul>
+    </article>
+
+    <article class="topic" id="t-cards" data-t="Rapid action cards">
+      <h2>Rapid action cards</h2>
+      <p>Short cards for the emergencies not covered above. Do the steps in order.</p>
+      <h3>First aid priorities (DRSABCD)</h3>
+      <p>Danger, Response, Send for help, Airway, Breathing, CPR, Defibrillator.</p>
+      <ol><li>Control catastrophic bleeding with firm direct pressure.</li><li>Put an unconscious person who is breathing on their side, unless injuries prevent it.</li><li>Start CPR if they are unresponsive and not breathing normally.</li><li>Write down changes and treatments for responders.</li></ol>
+      <h3>Vehicle breakdown</h3>
+      <ol><li>Move only as far as you must to escape immediate danger.</li><li>Stay with the vehicle unless the route to help is certain and safe.</li><li>Raise the bonnet, display high-visibility material and get signalling gear ready.</li><li>Check in on your planned schedule and protect battery power.</li></ol>
+      <h3>Heat illness</h3>
+      <ol><li>Stop all exertion and move to shade.</li><li>Cool with water, airflow and by removing extra clothing.</li><li>Give fluids only if fully conscious and able to swallow.</li><li>Confusion, collapse or strange behaviour in heat is an emergency. Call 000.</li></ol>
+      <h3>Storm and flood</h3>
+      <ol><li>Never enter floodwater on foot or in a vehicle. If it's flooded, forget it.</li><li>Camp above watercourses and never in a dry creek bed.</li><li>In lightning, avoid ridges, lone trees and metal.</li><li>Wait for confirmed road reopening information.</li></ol>
+      <h3>Signals</h3>
+      <ol><li>Use the PLB or satellite messenger when life is in danger.</li><li>Three repeated whistle blasts, flashes or signals mean distress.</li><li>Lay out high-contrast markers in an open area.</li><li>Use scheduled radio windows and save battery between them.</li></ol>
+    </article>
+
+    <article class="topic" id="t-uhf" data-t="UHF CB channels">
+      <h2>UHF CB channels</h2>
+      <p>Channels 5 and 35 are for emergencies only, by law. Misusing them carries heavy fines. For an emergency call, switch to channel 5 with duplex on; if no one answers, try again with duplex off.</p>
+      <table class="stack"><thead><tr><th>Channel</th><th>Use</th><th>Rule</th></tr></thead><tbody>
+        <tr><td>5 / 35</td><td>Emergency (35 is the repeater input for 5)</td><td>By law: emergencies only</td></tr>
+        <tr><td>10</td><td>4WD clubs, convoys and national parks</td><td>Custom</td></tr>
+        <tr><td>11</td><td>Calling channel: make contact, then move to another channel</td><td>Custom</td></tr>
+        <tr><td>18</td><td>Caravanners and campers, convoys</td><td>Custom</td></tr>
+        <tr><td>22 / 23</td><td>Telemetry and data only</td><td>By law: no voice</td></tr>
+        <tr><td>29</td><td>Road safety: Pacific Highway (NSW) and Bruce Highway (Qld)</td><td>Custom</td></tr>
+        <tr><td>40</td><td>Road channel Australia-wide: truckies and pilot vehicles</td><td>Custom</td></tr>
+        <tr><td>61 to 63</td><td>Reserved</td><td>By law: do not transmit</td></tr>
+        <tr><td>1–8 and 41–48</td><td>Repeater outputs (inputs are 31–38 and 71–78)</td><td>Use duplex near a repeater</td></tr>
+        <tr><td>9, 12–17, 19–21, 24–28, 39, 49–60, 64–70, 79–80</td><td>General chat</td><td>Simplex</td></tr></tbody></table>
+      <p><b>Good scan group for touring:</b> 40 (road), 18 (caravans), 10 (4WD) and 5 (emergency).</p>
+      <p class="note">Your own channel plan is in the Me tab.</p>
+    </article>
+
+    <article class="topic" id="t-knots" data-t="Essential knots">
+      <h2>Essential knots</h2>
+      <p>Practise these at home before you need them. Rope used for rescue or vehicle recovery needs rated gear and training, and rope is not a legal substitute for rated load restraints.</p>
+      <h3>Bowline</h3><p>A fixed loop that will not tighten under load.</p>
+      <ol><li>Form a small loop with the standing part on top.</li><li>Pass the working end up through the loop.</li><li>Take it around behind the standing part and back down through the loop.</li><li>Dress it tight. Add a stopper knot if a life depends on it.</li></ol><p class="note">Check: the loop stays fixed and the tail finishes inside the loop.</p>
+      <h3>Clove hitch</h3><p>A quick, temporary tie to a post or tree.</p>
+      <ol><li>Wrap the rope around the object.</li><li>Cross over the first wrap.</li><li>Wrap again and tuck the end under the crossing turn.</li><li>Load both ends and add a backup for security.</li></ol><p class="note">Check: two parallel turns with one diagonal crossing.</p>
+      <h3>Reef knot</h3><p>Joins two ends of the same cord for bundling. Never for rescue loads.</p>
+      <ol><li>Right over left and under.</li><li>Left over right and under.</li><li>Pull all four parts flat.</li></ol><p class="note">Check: both tails lie on the same side.</p>
+      <h3>Sheet bend</h3><p>Joins two ropes of different thickness.</p>
+      <ol><li>Form a bight (a U-bend) in the thicker rope.</li><li>Pass the thinner rope up through the bight.</li><li>Wrap it around behind both parts of the bight.</li><li>Tuck it under itself and pull tight.</li></ol><p class="note">Check: both tails finish on the same side.</p>
+      <h3>Truckie's hitch</h3><p>Tensions a tarp line or load.</p>
+      <ol><li>Anchor one end securely.</li><li>Form a strong loop partway along the line.</li><li>Pass the free end around the anchor and back through the loop.</li><li>Pull tight and finish with two half hitches.</li></ol>
+      <h3>Figure-eight stopper</h3><p>Stops a rope end pulling through.</p>
+      <ol><li>Make a loop near the end.</li><li>Take the end around the standing part.</li><li>Pass it back through the first loop.</li><li>Dress it into a clear figure 8.</li></ol><p class="note">Check: two clean, uncrossed curves form an 8.</p>
+    </article>
+
+    <article class="topic" id="t-src" data-t="Sources">
+      <h2>Sources</h2>
+      <p>This is a reference, not training. A current first-aid course teaches pressure bandaging and CPR properly, so do one before relying on these pages.</p>
+      <ul>
+        <li><a href="https://www.healthdirect.gov.au/snake-bites">Healthdirect: snake bites</a></li>
+        <li><a href="https://www.poisonsinfo.health.qld.gov.au/">Poisons Information Centre</a></li>
+        <li><a href="https://www.rfs.nsw.gov.au/__data/assets/pdf_file/0009/187038/Information-For-Travellers.pdf">NSW RFS: information for travellers</a></li>
+        <li><a href="https://www.ga.gov.au/scientific-topics/national-location-information/topographic-maps-data/map-reading-guide">Geoscience Australia: map reading guide</a></li>
+        <li><a href="https://www1.health.gov.au/internet/main/publishing.nsf/Content/cda-pubs-cdi-1998-cdi2209-cdi2209j.htm">Australian Department of Health: boiling water</a></li>
+        <li><a href="https://www.acma.gov.au/licences/citizen-band-radio-stations-class-licence">ACMA CB class licence</a> and <a href="https://www.acma.gov.au/node/1803">ACMA telemetry channels</a> (checked 28 Nov 2026)</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<style>
+#v-map{padding:0}
+.mapwrap{position:relative;isolation:isolate;height:calc(100dvh - 56px - 64px - env(safe-area-inset-bottom));min-height:360px}
+#lmap{position:absolute;inset:0;background:light-dark(#cfe0e3,#0f1c22)}
+.mtop{position:absolute;z-index:500;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.mtop>*{pointer-events:auto}
+.mtop select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-weight:600;max-width:60vw}
+.mside{position:absolute;z-index:500;right:8px;top:60px;display:grid;gap:6px}
+.mside button{width:48px;height:48px;padding:0;display:grid;place-items:center;background:var(--card)}
+.mside button[aria-pressed=true]{background:var(--ochre);color:#fff;border-color:var(--ochre)}
+.mside svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gps{position:absolute;z-index:500;left:8px;bottom:30px;right:64px;background:color-mix(in srgb,var(--card) 92%,transparent);border-radius:10px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.35}
+.gps b{font-size:15px}
+.cross{position:absolute;z-index:450;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none}
+.cross::before,.cross::after{content:"";position:absolute;background:var(--ink)}
+.cross::before{left:12px;top:0;width:2px;height:26px}.cross::after{top:12px;left:0;height:2px;width:26px}
+.acts{display:flex;gap:8px;overflow-x:auto;padding:10px 16px}
+.acts button{flex:none}
+.acts button.on{background:var(--sos);color:#fff;border-color:var(--sos)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.panel h3{margin-top:0}
+.sel{border-color:var(--ochre)}
+.big2{font-family:"Barlow Condensed";font-size:30px;line-height:1.1;margin:4px 0}
+.pinform{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.pinform .full{grid-column:1/-1}
+.pinform select,.dlform select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 8px}
+.pins{list-style:none;padding:0;margin:0}
+.pins li{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.pins i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
+.pins span{flex:1}.pins small{color:var(--mute);white-space:nowrap}
+.dlform{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--ochre)}
+.areas li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.wfpin{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px #0006}
+.wfme{width:20px;height:20px;border-radius:50%;background:#1f78b4;border:3px solid #fff;box-shadow:0 0 0 6px #1f78b433}
+.leaflet-container{font:inherit}
+.leaflet-control-attribution{font-size:11px}
+@media print{.sos,.nav,.mtop,.mside,.acts,.gps,.cross,.mapmore,.leaflet-control-zoom{display:none!important}body.printmap main>section:not(#v-map){display:none!important}body.printmap .mapwrap{height:180mm}}
+</style>
+<section class="view" id="v-map" data-view="map" hidden>
+  <div class="mapwrap">
+    <div id="lmap" aria-label="Map"></div>
+    <div class="cross" aria-hidden="true"></div>
+    <div class="mtop">
+      <select id="layerSel" aria-label="Map type"></select>
+    </div>
+    <div class="mside">
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="locBtn" aria-label="Show my location and follow" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    </div>
+    <div class="gps" id="gpsBox">GPS off. Tap the target button to show where you are.</div>
+  </div>
+  <div class="acts mapmore">
+    <button id="pinHere">Pin the cross</button>
+    <button id="logMe">Log my position</button>
+    <button id="recBtn">Record track</button>
+    <button id="dlOpen">Download area for offline</button>
+    <button id="gpxOut">Export GPX</button>
+    <label class="btnlike"><button type="button" id="gpxInBtn">Import GPX</button><input id="gpxIn" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label>
+    <button id="printMap">Print map</button>
+  </div>
+  <div class="wrap mapmore">
+    <p class="note" id="mapMsg" aria-live="polite"></p>
+    <div class="panel sel" id="sel" hidden></div>
+
+    <div class="panel" id="dlPanel" hidden>
+      <h3>Download this area for offline</h3>
+      <p class="note">Saves the map under the cross-hair area you can see now, for the map type chosen. Do this at home on Wi-Fi.</p>
+      <div class="dlform">
+        <label>Map type<select id="dlLayer"></select></label>
+        <label>Detail down to<select id="dlZoom"></select></label>
+        <label>Name<input id="dlName" placeholder="Simpson Desert run"></label>
+      </div>
+      <p id="dlEst" class="note"></p>
+      <div class="bar"><i id="dlBar"></i></div>
+      <div class="row"><button id="dlGo" style="background:var(--ochre);color:#fff;border:0">Start download</button><button id="dlStop" hidden>Stop</button><button id="dlClose">Close</button></div>
+      <h3>Saved areas</h3>
+      <ul class="pins areas" id="areaList"></ul>
+      <p class="note" id="storeTxt"></p>
+    </div>
+
+    <div class="panel">
+      <h3>Add a pin</h3>
+      <form class="pinform" id="pinForm">
+        <label>Name<input id="pnN" placeholder="Bore at Mulga Ck" autocomplete="off"></label>
+        <label>Type<select id="pnK"><option value="water">Water</option><option value="fuel">Fuel</option><option value="camp">Camp</option><option value="check">Checkpoint</option><option value="hazard">Hazard</option></select></label>
+        <label class="full">Coordinates (blank = the cross on the map)<input id="pnC" placeholder="-25.34, 131.04" autocomplete="off"></label>
+        <button class="full" type="submit" style="background:var(--ochre);color:#fff;border:0">Add pin</button>
+      </form>
+    </div>
+    <h3 id="pinsHead">Pins</h3>
+    <ul class="pins" id="pins"></ul>
+    <p class="empty" id="pinsEmpty">No pins yet. Move the map so the cross sits on a water point, fuel stop or camp, then tap “Pin the cross”.</p>
+    <p class="note">Distances are straight-line. Bearings are true north: allow for magnetic declination (roughly 5–13° east across Australia; check your topo map). Map data: Geoscience Australia and NSW Spatial Services (CC BY 4.0), OpenStreetMap contributors, OpenTopoMap (CC BY-SA), Natural Earth.</p>
+  </div>
+</section>
+
+<style>
+.logform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.logform .full{grid-column:1/-1}
+@media(max-width:600px){.logform{grid-template-columns:1fr}}
+.entry{border-left:4px solid var(--ochre);background:var(--card);border-radius:0 12px 12px 0;padding:10px 12px;margin:8px 0;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.entry b{display:block}.entry button{min-height:36px;padding:4px 10px;font-size:14px}
+</style>
+<section class="view" id="v-log" data-view="log" hidden>
+  <div class="wrap">
+    <h2>Position log</h2>
+    <p>Log coordinates and time each time a landmark confirms your route. Tap “Use GPS” for your current position, or type coordinates from a GPS unit.</p>
+    <form class="logform" id="logForm">
+      <label>Time<input id="lgT" type="datetime-local"></label>
+      <label>Coordinates<input id="lgC" placeholder="-33.865, 151.209" autocomplete="off"></label>
+      <button type="button" class="full" id="lgGps">Use GPS</button>
+      <label class="full">Landmark / note<input id="lgN" placeholder="Creek crossing, track marker 14" autocomplete="off"></label>
+      <button class="full" type="submit" style="background:var(--ochre);color:#fff;border:0">Add to log</button>
+    </form>
+    <div id="logList"></div>
+    <p class="empty" id="logEmpty">No entries yet.</p>
+  </div>
+</section>
+
+<style>
+.form{display:grid;gap:10px;margin-bottom:18px}
+.form label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.saved{color:var(--ok);font-size:14px;min-height:1.4em}
+</style>
+<section class="view" id="v-me" data-view="me" hidden>
+  <div class="wrap">
+    <h2>Me and the trip</h2>
+    <p class="saved" id="saved" aria-live="polite"></p>
+    <h3>Trip notes</h3>
+    <div class="form" data-grp="trip">
+      <label>Trip / destination<input data-k="dest"></label>
+      <label>Leaving (date, time)<input data-k="leave" type="datetime-local"></label>
+      <label>Due back (date, time)<input data-k="due" type="datetime-local"></label>
+      <label>Who knows the plan (name, phone)<input data-k="who"></label>
+      <label>Route and checkpoints<textarea data-k="route" rows="3"></textarea></label>
+      <label>Known water points<textarea data-k="water" rows="2"></textarea></label>
+      <label>Fuel stops<textarea data-k="fuel" rows="2"></textarea></label>
+    </div>
+    <h3>My details</h3>
+    <div class="form" data-grp="me">
+      <label>Name<input data-k="name"></label>
+      <label>Medical conditions / allergies<input data-k="med"></label>
+      <label>Medications<input data-k="meds"></label>
+      <label>Emergency contact and phone<input data-k="contact"></label>
+      <label>Vehicle rego and colour<input data-k="rego"></label>
+      <label>PLB registration number<input data-k="plb"></label>
+    </div>
+    <h3>Our UHF channel plan</h3>
+    <div class="form" data-grp="uhf">
+      <label>Our convoy / group<input data-k="group" inputmode="numeric"></label>
+      <label>Backup if busy<input data-k="backup" inputmode="numeric"></label>
+      <label>Local repeater (area)<input data-k="rep"></label>
+    </div>
+    <h3>App</h3>
+    <div class="row">
+      <button id="bigBtn">Larger text</button>
+      <button id="printBtn">Print manual</button>
+      <button id="saveManBtn">Save manual as file</button>
+      <button id="bkBtn">Save backup</button>
+      <label class="note" style="display:flex;align-items:center;gap:8px">Restore backup <input id="rsIn" type="file" accept=".json,application/json" style="width:auto;min-height:0;border:0;padding:0"></label>
+    </div>
+    <p class="note" id="appMsg">Everything you enter stays on this phone, in this app. Save a backup before each trip. To move entries from the old Claude version: Save backup there, then Restore backup here.</p>
+  </div>
+</section>
+</main>
+
+<style>
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:1000;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.nav a{display:grid;place-items:center;gap:2px;padding:8px 2px;min-height:60px;text-decoration:none;color:var(--mute);font-size:13px;font-weight:600}
+.nav a[aria-current=page]{color:var(--ochre)}
+.nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<nav class="nav" aria-label="Sections">
+  <a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Home</a>
+  <a href="#checklist"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 4-4M4 14l2 2 4-4M13 6h8M13 14h8"/></svg>Checklist</a>
+  <a href="#guide"><svg viewBox="0 0 24 24"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>Guide</a>
+  <a href="#map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</a>
+  <a href="#log"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6.5 7-11a7 7 0 10-14 0c0 4.5 7 11 7 11z"/></svg>Log</a>
+  <a href="#me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Me</a>
+</nav>
+
+<script src="leaflet.js"></script>
+<script>
+{
+const K='wayforge-field-v1';
+const CHECKS=[
+ ['Plan','route','Route, destination and return time shared with someone',1],
+ ['Plan','bom','BOM warnings, Fire Danger Rating and fire bans checked',1],
+ ['Navigation','maps','Offline maps downloaded on the phone and paper maps packed',1],
+ ['Navigation','compass','Compass packed',0],
+ ['Communication','plb','PLB or satellite messenger tested and registered',1],
+ ['Communication','uhf','UHF radio and channel plan checked',0],
+ ['Communication','phone','Phone and power bank charged',0],
+ ['Essentials','water','Drinking water plus emergency reserve packed',1],
+ ['Essentials','food','Rations plus one spare day packed',0],
+ ['Essentials','torch','Torch or headlamp and spare batteries packed',0],
+ ['Medical','kit','First-aid kit and at least two snake-bite bandages packed',1],
+ ['Medical','meds','Medication and medical card packed',0],
+ ['Vehicle','recov','Rated recovery points and recovery gear checked',0],
+ ['Vehicle','tyres','Tyres, spare, jack and pressures checked',0],
+ ['Vehicle','fuel','Fuel range plus reserve confirmed',0],
+ ['Vehicle','tools','Tools, belts, hoses and fluids checked',0],
+ ['Camp','shelter','Shelter, warm layer and rain protection packed',0],
+ ['Camp','ext','Fire extinguisher and fire-safe cooking method packed',0],
+ ['Camp','wool','Woollen blankets packed (bushfire radiant-heat protection)',0]];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={check:{},me:{},uhf:{},trip:{},log:[],pins:[],big:false};
+try{const v=JSON.parse(localStorage.getItem(K));if(v&&typeof v==='object')S={...S,...v}}catch(e){}
+if(!Array.isArray(S.pins))S.pins=[];
+let tmr;
+function save(q){try{localStorage.setItem(K,JSON.stringify(S));if(q)return;const s=document.getElementById('saved');s.textContent='Saved on this device';clearTimeout(tmr);tmr=setTimeout(()=>s.textContent='',1800)}catch(e){document.getElementById('appMsg').textContent='This browser is not saving entries. Save a backup to keep them.'}}
+const pad=n=>String(n).padStart(2,'0');
+const localNow=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmt=v=>{if(!v)return'';const d=new Date(v);return isNaN(d)?v:d.toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
+
+/* views */
+const VIEWS=['home','checklist','guide','map','log','me'];
+function route(){let h=location.hash.slice(1);let topic=null;
+ if(h.startsWith('t-')){topic=h;h='guide'}
+ if(!VIEWS.includes(h))h='home';
+ document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==h);
+ document.querySelectorAll('.nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h?'page':'false'));
+ if(topic){const el=document.getElementById(topic);if(el)setTimeout(()=>el.scrollIntoView(),0)}else window.scrollTo(0,0);
+ if(h==='home')renderHome();
+ if(h==='map')mapShow();
+}
+addEventListener('hashchange',route);
+
+/* home */
+const topics=[...document.querySelectorAll('.topic')];
+const blurb={'t-nav':'S.T.O.P. and find yourself','t-water':'Find, treat, ration','t-fire':'Leave early, trapped in car','t-animals':'Bites, stings, species','t-plants':'Poisoning steps','t-food':'Rations first','t-cards':'CPR, breakdown, heat, flood','t-uhf':'Channel table','t-knots':'Six knots','t-src':'Where this comes from'};
+document.getElementById('tiles').innerHTML=topics.map(t=>`<button data-go="${t.id}">${esc(t.dataset.t)}<small>${esc(blurb[t.id]||'')}</small></button>`).join('');
+document.getElementById('tiles').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)location.hash=b.dataset.go});
+document.getElementById('jump').innerHTML=topics.map(t=>`<a href="#${t.id}">${esc(t.dataset.t)}</a>`).join('');
+function renderHome(){
+ const box=document.getElementById('due'),t=document.getElementById('dueTxt'),sub=document.getElementById('dueSub');
+ const due=S.trip.due?new Date(S.trip.due):null;box.classList.remove('late');
+ if(!due||isNaN(due)){t.textContent='No trip set';sub.textContent='Add your leave and due-back times in Me → Trip notes.'}
+ else{const ms=due-Date.now(),a=Math.abs(ms),d=Math.floor(a/864e5),hr=Math.floor(a%864e5/36e5),mi=Math.floor(a%36e5/6e4);
+  const span=(d?d+'d ':'')+hr+'h '+mi+'m';
+  if(ms<0){box.classList.add('late');t.textContent='Overdue by '+span;sub.textContent='Due '+fmt(S.trip.due)+'. Contact '+(S.trip.who||'whoever holds your plan')+' now so they don’t start a search.'}
+  else{t.textContent=span+' left';sub.textContent=(S.trip.dest?S.trip.dest+' · ':'')+'due '+fmt(S.trip.due)+(S.trip.who?' · plan held by '+S.trip.who:'')}}
+ renderProg();
+}
+setInterval(()=>{if(!document.getElementById('v-home').hidden)renderHome()},30000);
+
+/* checklist */
+function renderChecks(){let g='',h='';for(const [grp,id,txt,crit] of CHECKS){if(grp!==g){h+=`<p class="grp">${grp}</p>`;g=grp}
+ h+=`<label class="chk${crit?' crit':''}"><input type="checkbox" data-c="${id}"${S.check[id]?' checked':''}><span>${crit?'<em>Critical</em>':''}${esc(txt)}</span></label>`}
+ document.getElementById('checks').innerHTML=h;renderProg()}
+function renderProg(){const n=CHECKS.filter(c=>S.check[c[1]]).length,tot=CHECKS.length,cl=CHECKS.filter(c=>c[3]&&!S.check[c[1]]).length;
+ const p=Math.round(n/tot*100)+'%';const msg=`${n} of ${tot} ticked`+(cl?` · ${cl} critical left`:' · all critical items done');
+ for(const id of['progBar','progBar2'])document.getElementById(id).style.width=p;
+ for(const id of['progTxt','progTxt2'])document.getElementById(id).textContent=msg}
+document.getElementById('checks').addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;S.check[c]=e.target.checked;save();renderProg()});
+let armed=false;document.getElementById('resetChk').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Tap again to untick everything';setTimeout(()=>{armed=false;e.target.textContent='Untick all for next trip'},3000);return}
+ S.check={};save();renderChecks();armed=false;e.target.textContent='Untick all for next trip'});
+
+/* search */
+document.getElementById('q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let hits=0;
+ for(const t of topics){if(!q){t.hidden=false;t.querySelectorAll('tbody tr').forEach(r=>r.hidden=false);hits++;continue}
+  const inT=t.textContent.toLowerCase().includes(q);t.hidden=!inT;if(inT)hits++;
+  t.querySelectorAll('tbody tr').forEach(r=>{const tbl=r.closest('table');const any=[...tbl.tBodies[0].rows].some(x=>x.textContent.toLowerCase().includes(q));r.hidden=any&&!r.textContent.toLowerCase().includes(q)})}
+ document.getElementById('noHit').hidden=hits>0});
+
+/* forms */
+document.querySelectorAll('[data-grp]').forEach(f=>{const g=f.dataset.grp;S[g]=S[g]||{};
+ f.querySelectorAll('[data-k]').forEach(i=>{i.value=S[g][i.dataset.k]||'';i.addEventListener('input',()=>{S[g][i.dataset.k]=i.value;save()})})});
+
+/* log */
+function renderLog(){const L=document.getElementById('logList');const arr=[...S.log].sort((a,b)=>(b.t||'').localeCompare(a.t||''));
+ L.innerHTML=arr.map(x=>`<div class="entry"><div><b>${esc(fmt(x.t))}</b>${esc(x.c)}${x.n?'<br><span class="note">'+esc(x.n)+'</span>':''}</div><button data-del="${esc(x.id)}" aria-label="Delete entry">Delete</button></div>`).join('');
+ document.getElementById('logEmpty').hidden=arr.length>0;if(typeof drawOverlays==='function'&&map)drawOverlays();renderPins()}
+document.getElementById('lgT').value=localNow();
+document.getElementById('logForm').addEventListener('submit',e=>{e.preventDefault();const c=document.getElementById('lgC').value.trim(),n=document.getElementById('lgN').value.trim();if(!c&&!n)return;
+ S.log.push({id:Date.now().toString(36),t:document.getElementById('lgT').value||localNow(),c,n});save();renderLog();
+ document.getElementById('lgC').value='';document.getElementById('lgN').value='';document.getElementById('lgT').value=localNow()});
+document.getElementById('logList').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.log=S.log.filter(x=>x.id!==id);save();renderLog()});
+
+/* app settings */
+const setBig=()=>{document.documentElement.classList.toggle('big',!!S.big);document.getElementById('bigBtn').textContent=S.big?'Normal text':'Larger text'};
+document.getElementById('bigBtn').addEventListener('click',()=>{S.big=!S.big;save();setBig()});
+const msg=t=>document.getElementById('appMsg').textContent=t;
+function saveFile(filename,data,label,type,say){try{const u=URL.createObjectURL(new Blob([data],{type:type||'text/plain'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);(say||msg)(label+' saved to your downloads.')}catch(e){(say||msg)(label+' was not saved.')}}
+document.getElementById('bkBtn').addEventListener('click',()=>saveFile('wayforge-backup-'+localNow().slice(0,10)+'.json',JSON.stringify(S,null,1),'Backup','application/json',msg));
+document.getElementById('rsIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ try{const v=JSON.parse(await f.text());if(!v||typeof v!=='object'||!('check' in v))throw 0;S={...S,...v};save();
+  document.querySelectorAll('[data-grp]').forEach(fm=>fm.querySelectorAll('[data-k]').forEach(i=>i.value=(S[fm.dataset.grp]||{})[i.dataset.k]||''));
+  renderChecks();renderLog();setBig();if(map)drawOverlays();renderAreas();renderImports();msg('Backup restored.')}catch(err){msg('That file isn’t a Wayforge backup.')}e.target.value=''});
+function printable(auto){const row=(a,b)=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`;
+ const me2=S.me,tr=S.trip,u=S.uhf;
+ const checks=CHECKS.map(c=>`<li>${S.check[c[1]]?'☑':'☐'} ${esc(c[2])}${c[3]?' <b>(critical)</b>':''}</li>`).join('');
+ const log=S.log.length?S.log.map(x=>row(fmt(x.t),x.c+(x.n?' — '+x.n:''))).join(''):'<tr><td colspan="2">&nbsp;</td></tr>'.repeat(6);
+ const guide=topics.map(t=>{const c=t.cloneNode(true);c.hidden=false;c.querySelectorAll('[hidden]').forEach(x=>x.hidden=false);c.querySelectorAll('.note').forEach(n=>{if(n.textContent.includes('Me tab'))n.remove()});return c.outerHTML}).join('');
+ const pins=S.pins.length?`<h2>Pins</h2><table><tr><th>Pin</th><th>Type</th><th>Coordinates</th></tr>${S.pins.map(p=>`<tr><td>${esc(p.n)}</td><td>${esc((KINDS[p.k]||KINDS.check)[0])}</td><td>${p.y.toFixed(5)}, ${p.x.toFixed(5)}</td></tr>`).join('')}</table>`:'';
+ return `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wayforge Field Manual</title><style>body{font:11pt/1.45 Arial,sans-serif;color:#111;max-width:760px;margin:20px auto;padding:0 16px}h1{font-size:24pt;margin:0}h2{font-size:16pt;border-top:3px solid #b8461a;padding-top:6px;margin-top:22px;page-break-after:avoid}h3{font-size:12pt}table{width:100%;border-collapse:collapse;margin:6px 0 12px}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f1e6d6}.alert{border:2px solid #c8102e;padding:6px;font-weight:bold}.lab{font-weight:bold;margin-bottom:2px}ul.c{list-style:none;padding:0}.pb{page-break-before:always}.dont li::marker{content:"✕  "}@media print{a{color:#111;text-decoration:none}}</style></head><body>
+<h1>Wayforge Field Manual</h1><p><b>Road · Track · Beyond.</b> In a life-threatening emergency call <b>000</b> (112 from a mobile if 000 won't connect). Poisons 13 11 26. UHF emergency ch 5 (35 duplex).</p>
+<h2>My details</h2><table>${row('Name',me2.name)}${row('Medical conditions / allergies',me2.med)}${row('Medications',me2.meds)}${row('Emergency contact and phone',me2.contact)}${row('Vehicle rego and colour',me2.rego)}${row('PLB registration number',me2.plb)}</table>
+<h2>Trip notes</h2><table>${row('Trip / destination',tr.dest)}${row('Leaving',fmt(tr.leave))}${row('Due back',fmt(tr.due))}${row('Who knows the plan',tr.who)}${row('Route and checkpoints',tr.route)}${row('Known water points',tr.water)}${row('Fuel stops',tr.fuel)}</table>
+<h2>Our UHF channel plan</h2><table>${row('Our convoy / group',u.group)}${row('Backup if busy',u.backup)}${row('Local repeater (area)',u.rep)}</table>
+<h2>Before you go: trip checklist</h2><ul class="c">${checks}</ul>${pins}
+<h2>Position log</h2><table><tr><th>Time</th><th>Coordinates / note</th></tr>${log}</table>
+<div class="pb"></div>${guide}<p style="margin-top:20px;font-size:9pt">Printed ${esc(new Date().toLocaleString('en-AU'))}. A field aid, not a rescue service.</p>${auto?'<script>onload=()=>setTimeout(print,300)<\/script>':''}</body></html>`}
+document.getElementById('printBtn').addEventListener('click',()=>{const w=open(URL.createObjectURL(new Blob([printable(true)],{type:'text/html'})),'_blank');if(!w)msg('Allow pop-ups to print, or use “Save manual as file”.')});
+document.getElementById('saveManBtn').addEventListener('click',()=>saveFile('Wayforge Field Manual.html',printable(false),'Manual','text/html',msg));
+document.getElementById('lgGps').addEventListener('click',async e=>{e.target.textContent='Getting fix…';try{const f=me||await getFix();document.getElementById('lgC').value=f.y.toFixed(5)+', '+f.x.toFixed(5);if(!document.getElementById('lgN').value)document.getElementById('lgN').value='GPS fix ±'+Math.round(f.acc)+' m'}catch(err){msg('No GPS fix. Check location permission.')}e.target.textContent='Use GPS'});
+
+/* ---------- map ---------- */
+const RAD=Math.PI/180;
+const KINDS={water:['Water','#1f78b4'],fuel:['Fuel','#d4a017'],camp:['Camp','#2f8f4e'],check:['Checkpoint','#6b3fa0'],hazard:['Hazard','#c8102e']};
+const LAYERS=[
+ {id:'ga',name:'Topo · all Australia (GA)',url:'https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/tile/{z}/{y}/{x}',max:16,bulk:16,kb:55,attr:'© Geoscience Australia, state agencies, OSM contributors (CC BY 4.0)'},
+ {id:'nswtopo',name:'Topo · NSW detailed',url:'https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Topo_Map/MapServer/tile/{z}/{y}/{x}',max:17,bulk:17,kb:25,attr:'© NSW Spatial Services (CC BY 4.0)'},
+ {id:'nswimg',name:'Satellite · NSW',url:'https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer/tile/{z}/{y}/{x}',max:19,bulk:17,kb:30,attr:'© NSW Spatial Services (CC BY 4.0)'},
+ {id:'osm',name:'Streets · OpenStreetMap',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:19,bulk:0,kb:15,attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'},
+ {id:'otm',name:'Topo world · OpenTopoMap',url:'https://tile.opentopomap.org/{z}/{x}/{y}.png',max:17,bulk:0,kb:40,attr:'© OpenStreetMap contributors, SRTM · style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC BY-SA)'}];
+const TILECACHE='wf-tiles';
+if(!Array.isArray(S.track))S.track=[];if(!Array.isArray(S.areas))S.areas=[];if(!Array.isArray(S.imports))S.imports=[];
+let map=null,base=null,gLog,gPins,gTrack,gImp,meMk=null,meAcc=null,me=null,watchId=null,follow=false,recording=false,wake=null,selItem=null,dlAbort=false;
+const mapMsg=t=>document.getElementById('mapMsg').textContent=t;
+function parseLL(s){const m=String(s||'').match(/(-?\d{1,3}(?:\.\d+)?)\s*°?\s*([NSns])?[,;\s]+(-?\d{1,3}(?:\.\d+)?)\s*°?\s*([EWew])?/);if(!m)return null;
+ let a=+m[1],b=+m[3];if(m[2]&&/s/i.test(m[2]))a=-Math.abs(a);if(m[4]&&/w/i.test(m[4]))b=-Math.abs(b);
+ let lat=a,lon=b;if(Math.abs(a)>90||(Math.abs(b)<=90&&Math.abs(a)>=100)){lat=b;lon=a}
+ if(lat>0&&lat<50&&lon>100&&lon<160&&!m[2])lat=-lat;
+ if(Math.abs(lat)>90||Math.abs(lon)>180)return null;return{x:lon,y:lat}}
+const logPts=()=>[...S.log].sort((a,b)=>(a.t||'').localeCompare(b.t||'')).map(e=>({...parseLL(e.c),e})).filter(p=>p.x!=null);
+function dist(a,b){const d1=(b.y-a.y)*RAD,d2=(b.x-a.x)*RAD,h=Math.sin(d1/2)**2+Math.cos(a.y*RAD)*Math.cos(b.y*RAD)*Math.sin(d2/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+function brg(a,b){const y=Math.sin((b.x-a.x)*RAD)*Math.cos(b.y*RAD),x=Math.cos(a.y*RAD)*Math.sin(b.y*RAD)-Math.sin(a.y*RAD)*Math.cos(b.y*RAD)*Math.cos((b.x-a.x)*RAD);return (Math.atan2(y,x)/RAD+360)%360}
+const km=d=>d<1?Math.round(d*1000)+' m':d<10?d.toFixed(1)+' km':Math.round(d).toLocaleString('en-AU')+' km';
+const ll=p=>p.y.toFixed(5)+', '+p.x.toFixed(5);
+const compass=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8];
+function refPt(){if(me)return{...me,label:'from you (GPS)'};const L=logPts();return L.length?{...L[L.length-1],label:'from your last logged position'}:null}
+
+function initMap(){
+ if(map||!window.L){if(!window.L)mapMsg('The map engine didn’t load. Open the app once with internet.');return}
+ map=L.map('lmap',{zoomControl:false,attributionControl:true,worldCopyJump:true,maxZoom:19}).setView([-28,134],4);
+ map.createPane('outline');map.getPane('outline').style.zIndex=150;
+ fetch('au.json').then(r=>r.json()).then(g=>{
+  const land=g.states.map(s=>s.r.map(r=>r.map(q=>[q[1],q[0]])));
+  L.polygon(land.flat(),{pane:'outline',color:'#a08a70',weight:1,dashArray:'4 3',fillColor:'#efe2cc',fillOpacity:1,interactive:false}).addTo(map);
+  L.polyline(g.roads.map(r=>r.c.map(q=>[q[1],q[0]])),{pane:'outline',color:'#9a3a16',weight:1.4,opacity:.8,interactive:false}).addTo(map);
+ }).catch(()=>{});
+ gImp=L.layerGroup().addTo(map);gTrack=L.layerGroup().addTo(map);gLog=L.layerGroup().addTo(map);gPins=L.layerGroup().addTo(map);
+ setBase(S.layer||'ga');
+ if(S.view)map.setView([S.view[0],S.view[1]],S.view[2]);else fitMine(true);
+ map.on('moveend',()=>{const c=map.getCenter();S.view=[+c.lat.toFixed(5),+c.lng.toFixed(5),map.getZoom()];save(true);updGps();if(!document.getElementById('dlPanel').hidden)estimate()});
+ map.on('dragstart',()=>{if(follow)setFollow(false)});
+ drawOverlays();
+}
+function setBase(id){const Ly=LAYERS.find(l=>l.id===id)||LAYERS[0];S.layer=Ly.id;
+ if(base)map.removeLayer(base);
+ base=L.tileLayer(Ly.url,{maxNativeZoom:Ly.max,maxZoom:19,crossOrigin:'anonymous',attribution:Ly.attr,keepBuffer:3}).addTo(map);
+ document.getElementById('layerSel').value=Ly.id;save(true)}
+document.getElementById('layerSel').innerHTML=LAYERS.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('');
+document.getElementById('layerSel').addEventListener('change',e=>setBase(e.target.value));
+document.getElementById('zin').addEventListener('click',()=>map&&map.zoomIn());
+document.getElementById('zout').addEventListener('click',()=>map&&map.zoomOut());
+function mapShow(){initMap();if(map)setTimeout(()=>map.invalidateSize(),50);renderPins();renderAreas()}
+function fitMine(quiet){if(!map)return;const pts=[...S.pins.map(p=>[p.y,p.x]),...logPts().map(p=>[p.y,p.x]),...S.track.map(t=>[t[0],t[1]])];
+ if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:14});else if(!quiet)mapMsg('No pins or positions yet.');}
+
+/* overlays */
+function pinIcon(k){return L.divIcon({className:'',html:`<div class="wfpin" style="background:${(KINDS[k]||KINDS.check)[1]}"></div>`,iconSize:[22,22],iconAnchor:[11,11]})}
+function drawOverlays(){if(!map)return;gPins.clearLayers();gLog.clearLayers();gTrack.clearLayers();gImp.clearLayers();
+ for(const p of S.pins){const m=L.marker([p.y,p.x],{icon:pinIcon(p.k),title:p.n,keyboard:true}).addTo(gPins);  m.bindTooltip(p.n,{permanent:map.getZoom()>=11,direction:'right',offset:[10,0]});m.on('click',()=>select({...p,type:'pin'}))}
+ const L2=logPts();if(L2.length){L.polyline(L2.map(q=>[q.y,q.x]),{color:'#e2753f',weight:4,dashArray:'8 6'}).addTo(gLog);
+  L2.forEach((q,i)=>{L.circleMarker([q.y,q.x],{radius:i===L2.length-1?8:6,color:'#fff',weight:2,fillColor:i===L2.length-1?'#c8102e':'#e2753f',fillOpacity:1}).addTo(gLog).on('click',()=>select({x:q.x,y:q.y,n:fmt(q.e.t),note:q.e.n,type:'log'}))})}
+ if(S.track.length>1)L.polyline(S.track.map(t=>[t[0],t[1]]),{color:'#c8102e',weight:4}).addTo(gTrack);
+ for(const im of S.imports){for(const ln of im.lines)L.polyline(ln,{color:'#6b3fa0',weight:4,opacity:.85}).addTo(gImp).bindTooltip(im.name);
+  for(const w of im.wpts)L.circleMarker([w.y,w.x],{radius:6,color:'#fff',weight:2,fillColor:'#6b3fa0',fillOpacity:1}).addTo(gImp).on('click',()=>select({...w,type:'import',src:im.name}))}
+}
+
+/* selection */
+function select(it){selItem=it;const box=document.getElementById('sel');if(!it){box.hidden=true;return}
+ const r=refPt(),k=KINDS[it.k];let rel='';
+ if(r&&dist(r,it)>0.005){const b=brg(r,it);rel=`<div class="big2">${km(dist(r,it))} · ${Math.round(b)}° ${compass(b)}</div><span class="note">${r.label}, true bearing</span>`}
+ const label=it.type==='pin'?(k?k[0]:''):it.type==='log'?'Logged position':'Imported: '+esc(it.src||'');
+ box.innerHTML=`<b>${esc(it.n||'Point')}</b> <span class="note">${label}</span>${it.note?'<br>'+esc(it.note):''}<br><span style="font-variant-numeric:tabular-nums">${ll(it)}</span>${rel}
+ <div class="row"><a href="https://www.google.com/maps/dir/?api=1&destination=${it.y},${it.x}" target="_blank" rel="noopener">Directions (Google Maps)</a><a href="https://www.openstreetmap.org/?mlat=${it.y}&mlon=${it.x}#map=14/${it.y}/${it.x}" target="_blank" rel="noopener">OpenStreetMap</a></div>
+ <div class="row"><button data-go>Show on map</button>${it.type==='pin'?`<button data-pdel="${esc(it.id)}">Delete pin</button>`:''}<button data-close>Close</button></div>`;
+ box.hidden=false}
+document.getElementById('sel').addEventListener('click',e=>{const d=e.target.dataset;if(!d)return;
+ if(d.pdel){S.pins=S.pins.filter(p=>p.id!==d.pdel);save();select(null);renderPins();drawOverlays()}
+ else if('close' in d)select(null);else if('go' in d&&selItem&&map){map.setView([selItem.y,selItem.x],Math.max(map.getZoom(),14));scrollTo({top:0,behavior:'smooth'})}});
+
+/* pins */
+function addPin(p,k,n){const pin={id:Date.now().toString(36),n:n||KINDS[k][0],k,x:+p.x.toFixed(6),y:+p.y.toFixed(6)};S.pins.push(pin);save();renderPins();drawOverlays();select({...pin,type:'pin'});return pin}
+document.getElementById('pinForm').addEventListener('submit',e=>{e.preventDefault();const raw=document.getElementById('pnC').value.trim();
+ let p=raw?parseLL(raw):(map?{x:map.getCenter().lng,y:map.getCenter().lat}:null);
+ if(!p){mapMsg('Couldn’t read those coordinates. Use decimal degrees, e.g. -25.34, 131.04');return}
+ addPin(p,document.getElementById('pnK').value,document.getElementById('pnN').value.trim());
+ document.getElementById('pnN').value='';document.getElementById('pnC').value=''});
+document.getElementById('pinHere').addEventListener('click',()=>{if(!map)return;const c=map.getCenter();const k=document.getElementById('pnK').value;
+ addPin({x:c.lng,y:c.lat},k,document.getElementById('pnN').value.trim());document.getElementById('pnN').value='';mapMsg('Pinned. Rename it below or change the type before pinning next time.')});
+function renderPins(){const r=refPt();const arr=S.pins.map(p=>({...p,d:r?dist(r,p):null})).sort((a,b)=>(a.d??0)-(b.d??0)||a.n.localeCompare(b.n));
+ document.getElementById('pinsHead').textContent=r?'Pins, nearest first ('+r.label+')':'Pins';
+ document.getElementById('pins').innerHTML=arr.map(p=>`<li data-pid="${esc(p.id)}"><i style="background:${(KINDS[p.k]||KINDS.check)[1]}"></i><span>${esc(p.n)} <small>${esc((KINDS[p.k]||KINDS.check)[0])}</small></span><small>${p.d!=null?km(p.d)+' · '+Math.round(brg(r,p))+'°':ll(p)}</small></li>`).join('');
+ document.getElementById('pinsEmpty').hidden=arr.length>0}
+document.getElementById('pins').addEventListener('click',e=>{const li=e.target.closest('[data-pid]');if(!li)return;const p=S.pins.find(q=>q.id===li.dataset.pid);if(!p)return;
+ if(map){map.setView([p.y,p.x],Math.max(map.getZoom(),13));scrollTo({top:0,behavior:'smooth'})}select({...p,type:'pin'})});
+
+/* GPS */
+const gpsBox=document.getElementById('gpsBox');
+function updGps(){if(!me){if(watchId==null)gpsBox.textContent='GPS off. Tap the target button to show where you are.';return}
+ let s=`<b>${me.y.toFixed(5)}, ${me.x.toFixed(5)}</b> ±${Math.round(me.acc)} m`;
+ if(me.alt!=null)s+=` · ${Math.round(me.alt)} m elev`;if(me.spd!=null&&me.spd>0.5)s+=` · ${Math.round(me.spd*3.6)} km/h`;
+ if(recording)s+=` · <b style="color:var(--sos)">REC ${S.track.length} pts</b>`;
+ if(selItem){const b=brg(me,selItem);s+=`<br>To ${esc(selItem.n||'selected')}: ${km(dist(me,selItem))} · ${Math.round(b)}° ${compass(b)}`}
+ gpsBox.innerHTML=s}
+function onPos(pos){const c=pos.coords;me={y:c.latitude,x:c.longitude,acc:c.accuracy,alt:c.altitude,spd:c.speed};
+ if(map){const ll2=[me.y,me.x];if(!meMk){meMk=L.marker(ll2,{icon:L.divIcon({className:'',html:'<div class="wfme"></div>',iconSize:[20,20],iconAnchor:[10,10]}),interactive:false,zIndexOffset:1000}).addTo(map);meAcc=L.circle(ll2,{radius:me.acc,color:'#1f78b4',weight:1,fillOpacity:.1,interactive:false}).addTo(map)}
+  else{meMk.setLatLng(ll2);meAcc.setLatLng(ll2).setRadius(me.acc)}
+  if(follow)map.setView(ll2,Math.max(map.getZoom(),14),{animate:true})}
+ if(recording&&me.acc<60){const last=S.track[S.track.length-1];if(!last||dist({x:last[1],y:last[0]},me)>0.015){S.track.push([+me.y.toFixed(6),+me.x.toFixed(6),Date.now()]);save(true);if(S.track.length%5===0)drawOverlays()}}
+ updGps();if(S.track.length%10===0)renderPins()}
+function onErr(e){gpsBox.textContent=e.code===1?'Location permission is off. Allow location for this app in your phone settings.':'Waiting for GPS… go outside or near a window.'}
+function gpsOn(){if(watchId!=null)return true;if(!navigator.geolocation){gpsBox.textContent='This browser has no GPS access.';return false}
+ gpsBox.textContent='Finding you…';watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});return true}
+function gpsOff(){if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;me=null;if(meMk){map.removeLayer(meMk);map.removeLayer(meAcc);meMk=meAcc=null}updGps();renderPins()}
+function setFollow(v){follow=v;document.getElementById('locBtn').setAttribute('aria-pressed',String(v))}
+document.getElementById('locBtn').addEventListener('click',()=>{if(!follow){if(gpsOn()){setFollow(true);if(me&&map)map.setView([me.y,me.x],Math.max(map.getZoom(),14))}}else{setFollow(false);if(!recording)gpsOff()}});
+function getFix(){return new Promise((res,rej)=>{if(me)return res(me);if(!navigator.geolocation)return rej();navigator.geolocation.getCurrentPosition(p=>res({y:p.coords.latitude,x:p.coords.longitude,acc:p.coords.accuracy}),rej,{enableHighAccuracy:true,timeout:30000,maximumAge:10000})})}
+document.getElementById('logMe').addEventListener('click',async()=>{mapMsg('Getting a GPS fix…');try{const f=me||await getFix();
+ S.log.push({id:Date.now().toString(36),t:localNow(),c:f.y.toFixed(5)+', '+f.x.toFixed(5),n:'GPS fix ±'+Math.round(f.acc)+' m'});save();renderLog();mapMsg('Position logged.')}catch(e){mapMsg('No GPS fix yet. Try again outside.')}});
+async function keepAwake(on){try{if(on&&'wakeLock'in navigator){wake=await navigator.wakeLock.request('screen')}else if(wake){await wake.release();wake=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(recording&&document.visibilityState==='visible')keepAwake(true)});
+document.getElementById('recBtn').addEventListener('click',e=>{recording=!recording;e.target.classList.toggle('on',recording);e.target.textContent=recording?'Stop recording':'Record track';
+ if(recording){gpsOn();keepAwake(true);mapMsg('Recording. Keep the app open on screen: phones pause GPS for web apps in the background.')}else{keepAwake(false);drawOverlays();mapMsg(`Track saved: ${S.track.length} points. Export GPX to keep it.`)}updGps()});
+
+/* offline area download */
+const lon2x=(lon,z)=>Math.floor((lon+180)/360*2**z),lat2y=(lat,z)=>Math.floor((1-Math.log(Math.tan(lat*RAD)+1/Math.cos(lat*RAD))/Math.PI)/2*2**z);
+function tileUrls(Ly,b,zmax){const out=[];const z0=Math.max(4,Math.min(zmax,8)-4);
+ for(let z=z0;z<=zmax;z++){const x0=lon2x(b[1],z),x1=lon2x(b[3],z),y0=lat2y(b[2],z),y1=lat2y(b[0],z);
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)out.push(Ly.url.replace('{z}',z).replace('{x}',x).replace('{y}',y))}return out}
+const MAXT=12000;
+function curBounds(){const bb=map.getBounds();return[bb.getSouth(),bb.getWest(),bb.getNorth(),bb.getEast()].map(v=>+v.toFixed(5))}
+function dlLayersFill(){const sel=document.getElementById('dlLayer');sel.innerHTML=LAYERS.filter(l=>l.bulk).map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('');
+ const cur=LAYERS.find(l=>l.id===S.layer);sel.value=cur&&cur.bulk?cur.id:'ga'}
+function estimate(){if(!map)return;const Ly=LAYERS.find(l=>l.id===document.getElementById('dlLayer').value);const zs=document.getElementById('dlZoom');const keep=+zs.value||0;
+ const b=curBounds();let opts='';for(let z=Math.min(10,Ly.bulk);z<=Ly.bulk;z++){const n=tileUrls(Ly,b,z).length;opts+=`<option value="${z}"${n>MAXT?' disabled':''}>Level ${z}${z>=15?' (track detail)':z>=13?' (good)':' (overview)'} · ${n.toLocaleString()} tiles</option>`}
+ zs.innerHTML=opts;const ok=[...zs.options].filter(o=>!o.disabled);if(keep&&ok.some(o=>+o.value===keep))zs.value=keep;else if(ok.length)zs.value=ok[ok.length-1].value;
+ const z=+zs.value;const n=z?tileUrls(Ly,b,z).length:0;
+ document.getElementById('dlEst').textContent=!ok.length?'This view is too big to save. Zoom in to your trip area.':`${n.toLocaleString()} tiles, about ${Math.max(1,Math.round(n*Ly.kb/1024))} MB.${Ly.id.startsWith('nsw')?' NSW maps are blank outside NSW.':''} Zoom in for more detail levels.`;
+ document.getElementById('dlGo').disabled=!ok.length}
+document.getElementById('dlOpen').addEventListener('click',()=>{if(!map)return;const p=document.getElementById('dlPanel');p.hidden=false;dlLayersFill();estimate();renderAreas();p.scrollIntoView({behavior:'smooth'})});
+document.getElementById('dlClose').addEventListener('click',()=>document.getElementById('dlPanel').hidden=true);
+document.getElementById('dlLayer').addEventListener('change',()=>{document.getElementById('dlZoom').value='';estimate()});
+document.getElementById('dlZoom').addEventListener('change',estimate);
+async function storeInfo(){const t=document.getElementById('storeTxt');try{const e=await navigator.storage.estimate();const p=navigator.storage.persisted?await navigator.storage.persisted():false;
+ t.textContent=`Using ${Math.round(e.usage/1048576)} MB of about ${Math.round(e.quota/1048576).toLocaleString()} MB available.${p?' Storage is protected from automatic clearing.':' Add the app to your home screen so the phone keeps the maps.'}`}catch(err){t.textContent=''}}
+function renderAreas(){const L2=document.getElementById('areaList');
+ L2.innerHTML=S.areas.length?S.areas.map(a=>`<li><span>${esc(a.name)}<br><small>${esc((LAYERS.find(l=>l.id===a.layer)||{}).name||'')} · level ${a.z} · ${a.n.toLocaleString()} tiles · ${esc(fmt(a.d))}</small></span><span><button data-ashow="${esc(a.id)}">Show</button> <button data-adel="${esc(a.id)}">Delete</button></span></li>`).join(''):'<li class="note">None yet.</li>';storeInfo()}
+document.getElementById('dlGo').addEventListener('click',async()=>{if(!('caches'in window)){mapMsg('Offline storage needs the app opened from its https web address.');return}
+ const Ly=LAYERS.find(l=>l.id===document.getElementById('dlLayer').value),z=+document.getElementById('dlZoom').value,b=curBounds(),urls=tileUrls(Ly,b,z);
+ if(!urls.length||urls.length>MAXT)return;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ const cache=await caches.open(TILECACHE);dlAbort=false;let done=0,fail=0,i=0;const bar=document.getElementById('dlBar'),est=document.getElementById('dlEst');
+ document.getElementById('dlGo').disabled=true;document.getElementById('dlStop').hidden=false;keepAwake(true);
+ async function worker(){while(i<urls.length&&!dlAbort){const u=urls[i++];try{if(!(await cache.match(u,{ignoreVary:true}))){const r=await fetch(u,{mode:'cors'});if(r.ok)await cache.put(u,r);else fail++}}catch(e){fail++}
+  done++;if(done%10===0||done===urls.length){bar.style.width=(done/urls.length*100)+'%';est.textContent=`Downloading ${done.toLocaleString()} of ${urls.length.toLocaleString()}…${fail?' '+fail+' failed':''}`}}}
+ await Promise.all([worker(),worker(),worker(),worker()]);keepAwake(false);
+ document.getElementById('dlStop').hidden=true;document.getElementById('dlGo').disabled=false;
+ if(dlAbort){est.textContent=`Stopped at ${done.toLocaleString()} tiles. The tiles already saved still work offline.`}
+ else{S.areas.push({id:Date.now().toString(36),name:document.getElementById('dlName').value.trim()||'Area '+(S.areas.length+1),layer:Ly.id,b,z,n:urls.length,d:localNow()});save();
+  est.textContent=`Saved ${(urls.length-fail).toLocaleString()} tiles.${fail?' '+fail+' failed: run it again to fill the gaps.':' This area now works with no reception.'}`;document.getElementById('dlName').value=''}
+ bar.style.width='0';renderAreas()});
+document.getElementById('dlStop').addEventListener('click',()=>{dlAbort=true});
+document.getElementById('areaList').addEventListener('click',async e=>{const d=e.target.dataset;if(d.ashow){const a=S.areas.find(x=>x.id===d.ashow);if(a&&map){setBase(a.layer);map.fitBounds([[a.b[0],a.b[1]],[a.b[2],a.b[3]]]);scrollTo({top:0,behavior:'smooth'})}}
+ if(d.adel){const a=S.areas.find(x=>x.id===d.adel);if(!a)return;if(e.target.dataset.armed!=='1'){e.target.dataset.armed='1';e.target.textContent='Tap again to delete';return}
+  const Ly=LAYERS.find(l=>l.id===a.layer);const keep=new Set(S.areas.filter(x=>x.id!==a.id&&x.layer===a.layer).flatMap(x=>tileUrls(Ly,x.b,x.z)));
+  try{const c=await caches.open(TILECACHE);for(const u of tileUrls(Ly,a.b,a.z))if(!keep.has(u))await c.delete(u,{ignoreVary:true})}catch(err){}
+  S.areas=S.areas.filter(x=>x.id!==a.id);save();renderAreas()}});
+
+/* GPX */
+const xe=s=>esc(s);
+function gpxText(){const L2=logPts(),iso=t=>{const d=new Date(t);return isNaN(d)?'':d.toISOString()},sym={water:'Drinking Water',fuel:'Gas Station',camp:'Campground',check:'Flag, Blue',hazard:'Danger Area'};
+ const wpt=S.pins.map(p=>`<wpt lat="${p.y}" lon="${p.x}"><name>${xe(p.n)}</name><desc>${xe((KINDS[p.k]||KINDS.check)[0])}</desc><sym>${sym[p.k]||'Waypoint'}</sym></wpt>`).join('\n');
+ const lg=L2.length?`<trk><name>${xe((S.trip.dest||'Wayforge')+' position log')}</name><trkseg>${L2.map(q=>`<trkpt lat="${q.y}" lon="${q.x}">${iso(q.e.t)?`<time>${iso(q.e.t)}</time>`:''}${q.e.n?`<desc>${xe(q.e.n)}</desc>`:''}</trkpt>`).join('')}</trkseg></trk>`:'';
+ const tr=S.track.length?`<trk><name>${xe((S.trip.dest||'Wayforge')+' recorded track')}</name><trkseg>${S.track.map(t=>`<trkpt lat="${t[0]}" lon="${t[1]}"><time>${new Date(t[2]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>`:'';
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Wayforge Field App" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xe(S.trip.dest||'Wayforge trip')}</name></metadata>\n${wpt}\n${lg}\n${tr}\n</gpx>`}
+document.getElementById('gpxOut').addEventListener('click',()=>{if(!S.pins.length&&!S.log.length&&!S.track.length){mapMsg('Nothing to export yet.');return}
+ saveFile('Wayforge trip '+localNow().slice(0,10)+'.gpx',gpxText(),'GPX','application/gpx+xml',mapMsg)});
+document.getElementById('gpxInBtn').addEventListener('click',()=>document.getElementById('gpxIn').click());
+document.getElementById('gpxIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ try{const doc=new DOMParser().parseFromString(await f.text(),'application/xml');if(doc.querySelector('parsererror'))throw 0;
+  const pt=el=>[+(+el.getAttribute('lat')).toFixed(6),+(+el.getAttribute('lon')).toFixed(6)];
+  const lines=[...doc.querySelectorAll('trkseg'),...doc.querySelectorAll('rte')].map(s=>[...s.querySelectorAll('trkpt,rtept')].map(pt)).filter(l=>l.length>1)
+   .map(l=>l.length>4000?l.filter((_,i)=>i%Math.ceil(l.length/4000)===0):l);
+  const wpts=[...doc.querySelectorAll('wpt')].slice(0,2000).map(w=>{const p=pt(w);return{y:p[0],x:p[1],n:w.querySelector('name')?.textContent||'Waypoint'}});
+  if(!lines.length&&!wpts.length)throw 0;S.imports.push({name:f.name.replace(/\.gpx$/i,''),lines,wpts});save();drawOverlays();
+  if(map){const all=[...lines.flat(),...wpts.map(w=>[w.y,w.x])];map.fitBounds(all,{padding:[30,30]})}
+  mapMsg(`Imported ${f.name}: ${lines.length} track(s), ${wpts.length} waypoint(s). Purple on the map.`);renderImports()}catch(err){mapMsg('That file isn’t a readable GPX.')}e.target.value=''});
+function renderImports(){let el=document.getElementById('impList');if(!el){el=document.createElement('div');el.id='impList';document.getElementById('pinsEmpty').after(el)}
+ el.innerHTML=S.imports.length?'<h3>Imported GPX</h3><ul class="pins areas">'+S.imports.map((im,i)=>`<li><span>${esc(im.name)}<br><small>${im.lines.length} track(s) · ${im.wpts.length} waypoint(s)</small></span><button data-idel="${i}">Remove</button></li>`).join('')+'</ul>':'';}
+document.addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.idel;if(i==null)return;S.imports.splice(+i,1);save();drawOverlays();renderImports()});
+renderImports();
+
+/* print map */
+document.getElementById('printMap').addEventListener('click',()=>{document.body.classList.add('printmap');if(map)map.invalidateSize();setTimeout(()=>{print()},600)});
+addEventListener('afterprint',()=>{document.body.classList.remove('printmap');if(map)map.invalidateSize()});
+
+renderChecks();renderLog();setBig();route();window.wfMap=()=>map;
+if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost'){navigator.serviceWorker&&navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
